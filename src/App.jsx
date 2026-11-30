@@ -8,10 +8,11 @@ import Dock from './Dock';
 import Install from './Install';
 import ConfirmModal from './ConfirmModal';
 import { How, Settings } from './Pages';
+import Schedule from './Schedule';
 import { useTheme } from './theme';
 
 export const KEY = 'akdeniz_tip_v2';
-const SCREENS = ['calc', 'how', 'settings'];
+const SCREENS = ['calc', 'schedule', 'how', 'settings'];
 
 const empty = () => ({
   d1_normal: {},
@@ -28,6 +29,8 @@ export function loadState() {
     isRepeat: false,
     screen: 'calc',
     theme: 'auto',
+    schedView: 'list',
+    schedGroups: {},
     scores: empty(),
   };
   try {
@@ -59,10 +62,11 @@ export function loadState() {
 
 const icons = {
   calc: <><rect x="5" y="3" width="14" height="18" rx="2.5" /><path d="M9 8h6M9 13h.01M12 13h.01M15 13h.01M9 17h.01M12 17h.01M15 17h.01" /></>,
+  schedule: <><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
   how: <><circle cx="12" cy="12" r="9" /><path d="M9.7 9.5a2.4 2.4 0 1 1 3.4 2.2c-.7.4-1.1.9-1.1 1.6M12 17h.01" /></>,
   settings: <><path d="M4 8h9M17 8h3M4 16h3M11 16h9" /><circle cx="15" cy="8" r="2" /><circle cx="9" cy="16" r="2" /></>,
 };
-const labels = { calc: 'Hesapla', how: 'Nasıl?', settings: 'Ayarlar' };
+const labels = { calc: 'Hesapla', schedule: 'Program', how: 'Nasıl?', settings: 'Ayarlar' };
 
 export default function App() {
   const [state, setState] = useState(loadState);
@@ -212,6 +216,16 @@ export default function App() {
               setScore={setScore}
               collapsed={collapsed}
               setCollapsed={setCollapsed}
+            />
+          )}
+          {state.screen === 'schedule' && (
+            <Schedule
+              period={state.period}
+              setPeriod={setPeriod}
+              view={state.schedView}
+              setView={schedView => set({ schedView })}
+              groups={state.schedGroups}
+              setGroups={schedGroups => set({ schedGroups })}
             />
           )}
           {state.screen === 'how' && (

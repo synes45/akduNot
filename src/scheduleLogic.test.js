@@ -1,6 +1,6 @@
 // Run: node src/scheduleLogic.test.js
 import assert from 'node:assert';
-import { groupsOf, inGroup, kindOf, freeGaps, splitGroup } from './scheduleLogic.js';
+import { groupsOf, inGroup, kindOf, freeGaps, splitGroup, splitDays } from './scheduleLogic.js';
 
 const ev = (g, n = 'Ders') => ({ g, n });
 assert.deepEqual(groupsOf(ev('GRUP A1-2 · Amfi')), ['A']);
@@ -54,3 +54,40 @@ assert.deepEqual(splitGroup({ g: 'C,D grupları · laboratuvar', n: '' }), { lab
 assert.deepEqual(splitGroup({ g: 'Amfi', n: '' }), { label: '', rest: 'Amfi' });
 assert.deepEqual(splitGroup({ g: 'Amfi', n: 'Anatomi pratik Grup B' }), { label: 'B', rest: 'Amfi' });
 console.log('ok split');
+
+// Regresyon: splitGroup/groupsOf ardışık çağrıları birbirinin regex durumunu bozmamalı (canlı hata: A+B labı A'dan gizleniyordu)
+const ab = ev('GRUP A ve GRUP B · LABORATUVAR');
+for (let i = 0; i < 3; i++) {
+  splitGroup(ev('GRUP C ve GRUP D · LABORATUVAR')); groupsOf(ev('Grup B1-2 · Amfi'));
+  assert.deepEqual(groupsOf(ab), ['A', 'B']);
+  assert(inGroup(ab, 'A'));
+  assert.deepEqual(splitGroup(ab), { label: 'A+B', rest: 'LABORATUVAR' });
+}
+
+// Raporda tanınmayan yazımlar
+assert.deepEqual(groupsOf(ev('A GRUBU · LAB')), ['A']);
+assert.deepEqual(groupsOf(ev('B1 GRUBU · LAB')), ['B']);
+assert.deepEqual(splitGroup(ev('A2 GRUBU · LAB')), { label: 'A2', rest: 'LAB' });
+assert.deepEqual(splitGroup(ev('A · LAB')), { label: 'A', rest: 'LAB' });
+assert.deepEqual(groupsOf(ev('c grubu · laboratuvar')), []); // küçük harf grup kodu yok sayılır
+assert.deepEqual(groupsOf(ev('C grubu · laboratuvar')), ['C']);
+assert.deepEqual(groupsOf(ev('A,B,C,D Grubu · Laboratuvar')), ['A', 'B', 'C', 'D']);
+assert.deepEqual(groupsOf(ev('D rubu · Laboratuvar')), ['D']);
+assert.deepEqual(splitGroup(ev('GEUP B2 · LABORATUAR')), { label: 'B2', rest: 'LABORATUAR' });
+assert.deepEqual(splitGroup(ev('A grubu · Laboratuvar · --- · B grubu · Laboratuvar')), { label: 'A+B', rest: 'Laboratuvar' });
+assert.deepEqual(splitGroup(ev('C grubu · Laboratuvar · --- · D rubu · Laboratuvar')), { label: 'C+D', rest: 'Laboratuvar' });
+assert.deepEqual(groupsOf(ev('', 'Kan Grupları')), []);
+assert.deepEqual(groupsOf(ev('C grubu · laboratuvar', 'Grup Çalışması: Sağlık göstergeleri')), ['C']);
+
+// OSCE sınavdır, DEMO-OSCE değil
+assert.equal(kindOf({ k: 'X', n: 'OSCE-Mesleksel Beceri Bloğu Değerlendirmesi · YEŞİM ŞENOL', t: '' }), 'exam');
+assert.equal(kindOf({ k: 'X', n: 'DEMO-OSCE', t: '' }), 'lecture');
+assert.equal(kindOf({ k: 'D3 PDÖ1', n: 'PDÖ Değerlendirmesi', t: '' }), 'pdo');
+console.log('ok regressions');
+
+// splitDays
+const yt = splitDays({ s: '2027-01-25T08:30', e: '2027-02-05T17:20', n: 'Yarıyıl Tatili' });
+assert.equal(yt.length, 12);
+assert.deepEqual([yt[0].s, yt[0].e, yt.at(-1).s, yt.at(-1).e], ['2027-01-25T08:30', '2027-01-25T17:20', '2027-02-05T08:30', '2027-02-05T17:20']);
+assert.equal(splitDays({ s: '2026-11-30T08:30', e: '2026-11-30T09:20' }).length, 1);
+console.log('ok days');

@@ -8,6 +8,10 @@ const unescape = s => s
 const DATE = /^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2})$/;
 // "14.09.2026 08:30" -> "2026-09-14T08:30" (Türkiye yerel saati, saat dilimi eklenmez)
 const iso = s => { const m = DATE.exec(s); return m && `${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}`; };
+const plus50 = t => {
+  const m = +t.slice(11, 13) * 60 + +t.slice(14, 16) + 50;
+  return `${t.slice(0, 11)}${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+};
 const dash = s => (s && s !== '-' ? s.replace(/\s*\n\s*/g, ' · ') : '');
 
 /** tipmys "public-excel-download" çıktısını (inlineStr hücreli tek sayfa) etkinlik listesine çevirir. */
@@ -24,9 +28,11 @@ export function parseSchedule(buf) {
     const s = iso(c.A);
     let e = iso(c.B);
     if (!s || !e) continue; // başlık / kurul ayırıcı satırları
-    if (e < s) e = s; // kaynakta ters girilmiş saatler var (örn. 09:30-09:20)
+    // Kaynakta ters girilmiş saatler var (örn. 09:30-09:20): bitişi bir ders saati (50 dk) say, tahmini diye işaretle.
+    const x = e < s ? 1 : undefined;
+    if (x) e = plus50(s);
     out.push({
-      s, e,
+      s, e, x,
       k: dash(c.C),
       n: dash(c.D),
       t: dash(c.E),

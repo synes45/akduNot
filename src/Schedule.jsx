@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { PERIODS } from './config';
 import { buzz } from './calc';
 import { Seg, Chevron } from './ui';
-import { groupsOf, inGroup, kindOf, MANDATORY, freeGaps, splitGroup } from './scheduleLogic';
+import { groupsOf, inGroup, kindOf, MANDATORY, freeGaps, splitGroup, splitDays } from './scheduleLogic';
 
 const VIEWS = [{ id: 'month', label: 'Takvim' }, { id: 'gaps', label: 'Tatil' }];
 const WD = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
@@ -31,7 +31,7 @@ const KIND = {
 /** Gün gün gruplar; aynı dersin art arda saatlerini (arası ≤ 10 dk) tek blokta birleştirir. */
 export function groupByDay(events) {
   const days = {};
-  for (const e of events) {
+  for (const e of events.flatMap(splitDays)) {
     const k = e.s.slice(0, 10), list = (days[k] ||= []), last = list.at(-1);
     if (last && last.n === e.n && last.g === e.g && last.t === e.t && last.h === e.h
       && e.s.slice(0, 10) === last.e.slice(0, 10) && mins(e.s) - mins(last.e) <= 10 && e.s >= last.s) {
@@ -79,7 +79,7 @@ function DayList({ day, items, now }) {
             <span className={`absolute inset-y-0 left-0 w-1 ${K.bar}`} aria-hidden="true" />
             <div className="w-12 flex-none pt-0.5 text-right tabular-nums">
               <span className="block text-[13px] font-semibold text-zinc-900 dark:text-white">{e.s.slice(11)}</span>
-              <span className="block text-[11px] text-zinc-400">{e.e.slice(11)}</span>
+              <span className="block text-[11px] text-zinc-400" title={e.x ? 'Bitiş saati kaynakta hatalı, tahmini' : undefined}>{e.x ? '~' : ''}{e.e.slice(11)}</span>
             </div>
             <div className="min-w-0 flex-1">
               <p className={`text-[14px] leading-snug ${free ? 'text-zinc-500 dark:text-zinc-400' : 'font-medium text-zinc-900 dark:text-white'}`}>

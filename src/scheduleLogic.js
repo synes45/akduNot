@@ -1,33 +1,46 @@
-// "GRUP A1-2", "Grup A+B", "GRUP A ve GRUP B" -> ana grup harfleri. "Grup Çalışması", "Grupları" eşleşmez.
-const SEG = /\b[Gg][Rr][Uu][Pp]\s+([A-D](?![a-zçğıöşü])[\d-]*(?:\s*(?:\+|ve|,)\s*(?:[Gg][Rr][Uu][Pp]\s+)?[A-D](?![a-zçğıöşü])[\d-]*)*)/g;
+// Grup kodu: A, B1, A1-2 ... (arkasında harf yoksa; "Ders", "Çalışma" eşleşmez)
+const TOK = String.raw`[A-D](?:\d(?:-\d)?)?(?![A-Za-zçğıöşüÇĞİÖŞÜ])`;
+const LST = String.raw`${TOK}(?:\s*(?:\+|,|-|ve)\s*${TOK})*`;
+const GRUP = String.raw`[Gg][RrEe][Uu][Pp]`; // "GEUP" yazım hatası dahil
+// "GRUP A1-2", "Grup A+B", "GRUP A ve GRUP B"
+const SEG = String.raw`\b${GRUP}\s+(${TOK}(?:\s*(?:\+|,|ve)\s*(?:${GRUP}\s+)?${TOK})*)`;
+// "C,D grupları", "A-B-C-D GRUPLARI", "A1 GRUBU", "B grubu", "D rubu"
+const SUF = String.raw`(?:^|[\s·(])(${LST})\s+(?:grupları|Grupları|GRUPLARI|grubu|Grubu|GRUBU|rubu)`;
+// Yer alanı doğrudan harfle başlıyorsa: "A · LAB"
+const LEAD = String.raw`^(${TOK})\s*·`;
 
-// "C,D grupları", "A-B-C-D GRUPLARI"
-const LIST = /\b([A-D](?:\s*[,+-]\s*[A-D])*)\s+(?:grupları|GRUPLARI)/g;
+// Bayraksız/yeni RegExp: paylaşılan /g regex'lerinin lastIndex durumu çağrılar arasında taşınmasın.
+const PATTERNS = { g: [SEG, SUF, LEAD], n: [SEG] }; // ders adında yalnız "GRUP X" biçimi aranır ("Kan Grupları" vb. takılmasın)
 
-export function groupsOf(e) {
-  const out = new Set(), txt = `${e.g} ${e.n}`;
-  for (const [, seg] of [...txt.matchAll(SEG), ...txt.matchAll(LIST)]) {
-    for (const m of seg.matchAll(/[A-D]/g)) out.add(m[0]);
+/** Alan içindeki grup eşleşmeleri: [{ index, text, tokens: ['A1-2', 'B'] }] */
+function matches(e, field) {
+  const txt = e[field] || '', out = [];
+  for (const src of PATTERNS[field]) {
+    for (const m of txt.matchAll(new RegExp(src, 'g'))) {
+      out.push({ index: m.index, text: m[0], tokens: m[1].match(new RegExp(TOK, 'g')) });
+    }
   }
+  return out.sort((a, b) => a.index - b.index);
+}
+
+/** Kaydın ana grup harfleri: "GRUP A1-2" -> ['A'], "A grubu · --- · B grubu" -> ['A', 'B'] */
+export function groupsOf(e) {
+  const out = new Set();
+  for (const f of ['g', 'n']) for (const m of matches(e, f)) for (const t of m.tokens) out.add(t[0]);
   return [...out];
 }
 
 /** Yer alanından grup kodunu ayırır: "GRUP A1-2 · LABORATUVAR" -> { label: 'A1-2', rest: 'LABORATUVAR' } */
 export function splitGroup(e) {
-  for (const [field, re] of [['g', SEG], ['g', LIST], ['n', SEG], ['n', LIST]]) {
-    const txt = e[field] || '';
-    re.lastIndex = 0;
-    const m = re.exec(txt);
-    if (!m) continue;
-    const label = re === SEG
-      ? m[1].replace(/\s*(?:\+|ve|,)\s*(?:[Gg][Rr][Uu][Pp]\s+)?/g, '+')
-      : m[1].match(/[A-D]/g).join('+');
-    if (field !== 'g') return { label, rest: e.g };
-    const rest = (txt.slice(0, m.index) + txt.slice(m.index + m[0].length))
-      .replace(/\s*·\s*(?=\s*·|$)/g, '').replace(/^\s*·\s*/, '').trim();
-    return { label, rest };
-  }
-  return { label: '', rest: e.g };
+  const g = e.g || '', inG = matches(e, 'g');
+  const found = inG.length ? inG : matches(e, 'n');
+  if (!found.length) return { label: '', rest: g };
+  const label = [...new Set(found.flatMap(m => m.tokens))].join('+');
+  if (!inG.length) return { label, rest: g };
+  let rest = g;
+  for (const m of [...inG].reverse()) rest = rest.slice(0, m.index) + ' · ' + rest.slice(m.index + m.text.length);
+  rest = [...new Set(rest.split('·').map(x => x.trim()).filter(x => x && !/^-+$/.test(x)))].join(' · ');
+  return { label, rest };
 }
 
 /** Grupsuz dersler herkese açıktır; gruplu ders yalnız o gruba görünür. */
@@ -44,7 +57,7 @@ export function kindOf(e) {
   }
   if (txt.includes('pdö')) return 'pdo';
   if (txt.includes('öçm') || txt.includes('özel çalışma modülü')) return 'ocm';
-  if (/sınav(?!.*tanıtım)/.test(txt)) return 'exam';
+  if (/sınav(?!.*tanıtım)/.test(txt) || (/\bosce\b/.test(txt) && !txt.includes('demo'))) return 'exam';
   if (e.t === 'Uygulama') return 'lab';
   if (e.t.includes('Tersyüz')) return 'flip';
   return 'lecture';
@@ -54,6 +67,15 @@ export function kindOf(e) {
 export const MANDATORY = new Set(['lab', 'pdo', 'ocm', 'exam']);
 
 const dayAdd = (key, n) => { const d = new Date(`${key}T12:00`); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv'); };
+
+/** Birden çok güne yayılan kaydı (örn. Yarıyıl Tatili 25.01-05.02) her gün için ayrı kayda böler. */
+export function splitDays(e) {
+  const a = e.s.slice(0, 10), b = e.e.slice(0, 10);
+  if (b <= a) return [e];
+  const out = [];
+  for (let d = a; d <= b; d = dayAdd(d, 1)) out.push({ ...e, s: `${d}${e.s.slice(10)}`, e: `${d}${e.e.slice(10)}` });
+  return out;
+}
 
 /**
  * from..to aralığında zorunlu etkinliği olmayan ardışık gün blokları (hafta sonları dahil).

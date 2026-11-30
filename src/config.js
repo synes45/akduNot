@@ -19,7 +19,7 @@ export const PERIODS = [
 
 export const getSystemKey = (period, isRepeat) => `${period}_${isRepeat ? 'repeat' : 'normal'}`;
 
-// Dönem 2: yıl içi 60 kredi; w = kredi (toplam 60). Komiteler PDÖ'lüdür.
+// Dönem 2: yıl içi 58 kredi (Edebiyat nota etki etmez); w = kredi (toplam 58). Komiteler PDÖ'lüdür.
 // Pratik: w = nota etkisi (%), in = girilen notun üst sınırı (yoksa etki kadar, yani doğrudan puan).
 const D2_PRAC = [
   { id: 'anatomi', label: 'Anatomi pratik', max: 13 },
@@ -33,8 +33,7 @@ const D2_ITEMS = [
   { id: 'k5', label: 'Komite 5', w: 6, pdo: true, prac: D2_PRAC },
   { id: 'ocm', label: 'ÖÇM', w: 3 },
   { id: 'dsbb', label: 'DSBB', w: 2 },
-  { id: 'makale', label: 'Makale saati', w: 1, group: 'Makale saati + Edebiyat' },
-  { id: 'edebiyat', label: 'Edebiyat', w: 2, group: 'Makale saati + Edebiyat' },
+  { id: 'makale', label: 'Makale saati', w: 1 },
 ];
 
 export const SYSTEMS = {
@@ -68,12 +67,12 @@ export const SYSTEMS = {
   },
   d2_normal: {
     period: 'd2', isRepeat: false,
-    name: 'Dönem 2', statusLabel: 'İlk defa alanlar', inYear: 60, total: 60,
+    name: 'Dönem 2', statusLabel: 'İlk defa alanlar', inYear: 60, total: 58,
     items: D2_ITEMS,
   },
   d2_repeat: {
     period: 'd2', isRepeat: true,
-    name: 'Dönem 2', statusLabel: 'Dönem tekrarı', inYear: 60, total: 60,
+    name: 'Dönem 2', statusLabel: 'Dönem tekrarı', inYear: 60, total: 58,
     items: D2_ITEMS,
   },
   d3_normal: {
@@ -106,7 +105,7 @@ export const SYSTEMS = {
 
 export const SYSTEM_KEYS = Object.keys(SYSTEMS);
 
-/** Kalem ağırlıklarının toplamı: 100 (yüzde) ya da kredi toplamı (örn. Dönem 2 = 60) */
+/** Kalem ağırlıklarının toplamı: 100 (yüzde) ya da kredi toplamı (örn. Dönem 2 = 58) */
 export const getTotal = sysKey => SYSTEMS[sysKey]?.total ?? 100;
 
 /* Gösterim tercihi (yalnızca bu cihaz): kredi sistemindeki dönemlerde ağırlıklar kredi ya da yüzde görünür.

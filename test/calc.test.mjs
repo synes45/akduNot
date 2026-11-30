@@ -7,29 +7,29 @@ globalThis.window = { dispatchEvent() {} }; // setUnitPref notifies the UI
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 
-test('D2 weights are credits and sum to 60', () => {
+test('D2 weights are credits and sum to 58 (Edebiyat removed)', () => {
   for (const k of ['d2_normal', 'd2_repeat']) {
-    close(SYSTEMS[k].items.reduce((a, i) => a + getW(k, i), 0), 60);
+    close(SYSTEMS[k].items.reduce((a, i) => a + getW(k, i), 0), 58);
+    assert.equal(SYSTEMS[k].items.some(i => i.id === 'edebiyat'), false);
   }
   close(getW('d2_normal', SYSTEMS.d2_normal.items[0]), 14);
-  const [mk, ed] = SYSTEMS.d2_normal.items.slice(-2);
-  assert.deepEqual([mk.id, getW('d2_normal', mk), ed.id, getW('d2_normal', ed)], ['makale', 1, 'edebiyat', 2]);
-  assert.equal(mk.group, ed.group); // shown in one card, scored separately
+  const mk = SYSTEMS.d2_normal.items.at(-1);
+  assert.deepEqual([mk.id, getW('d2_normal', mk)], ['makale', 1]);
   assert.equal(wText('d2_normal', 14), '14 kredi');
   setUnitPref('pct'); // display only: same stored value, same calculation
-  assert.equal(wText('d2_normal', 15), '%25');
+  assert.equal(wText('d2_normal', 29), '%50');
   assert.equal(getW('d2_normal', SYSTEMS.d2_normal.items[0]), 14);
   setUnitPref('credit');
 });
 
-test('D2 in-year: one item at 60 and the rest 0 gives credit share', () => {
-  // only k1 (14 credits) scores 100 -> in-year part 14/60 * 100
+test('D2 in-year: one item at 100 and the rest 0 gives credit share', () => {
+  // only k1 (14 credits) scores 100 -> in-year part 14/58 * 100
   const s = { k1: '100', k1_anatomi: '13', k1_histo: '100', k1_pdo: '100', final: '0' };
   for (const i of SYSTEMS.d2_normal.items.slice(1)) {
     s[i.id] = '0';
     if (i.prac) { s[`${i.id}_anatomi`] = '0'; s[`${i.id}_histo`] = '0'; s[`${i.id}_pdo`] = '0'; }
   }
-  close(compute('d2_normal', s).genel, (14 / 60) * 100 * 0.6);
+  close(compute('d2_normal', s).genel, (14 / 58) * 100 * 0.6);
 });
 
 test('D2 committee: 84% theory + anatomy(13) + histology(100 -> 3), then 85/15 with PDO', () => {

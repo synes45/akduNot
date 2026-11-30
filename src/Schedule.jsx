@@ -35,7 +35,7 @@ export function groupByDay(events) {
     const k = e.s.slice(0, 10), list = (days[k] ||= []), last = list.at(-1);
     if (last && last.n === e.n && last.g === e.g && last.t === e.t && last.h === e.h
       && e.s.slice(0, 10) === last.e.slice(0, 10) && mins(e.s) - mins(last.e) <= 10 && e.s >= last.s) {
-      if (e.e > last.e) last.e = e.e;
+      if (e.e > last.e) { last.e = e.e; last.x = e.x; } // bitişi veren satırın "tahmini" işareti taşınır
     } else list.push({ ...e, kind: kindOf(e) });
   }
   for (const k in days) days[k].sort((a, b) => a.s.localeCompare(b.s));

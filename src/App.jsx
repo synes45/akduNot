@@ -29,7 +29,7 @@ export function loadState() {
     isRepeat: false,
     screen: 'calc',
     theme: 'auto',
-    schedView: 'list',
+    schedView: 'month',
     schedGroups: {},
     scores: empty(),
   };

@@ -5,7 +5,7 @@ import { buzz } from './calc';
 import { Seg, Chevron } from './ui';
 import { groupsOf, inGroup, kindOf, MANDATORY, freeGaps, splitGroup } from './scheduleLogic';
 
-const VIEWS = [{ id: 'list', label: 'Liste' }, { id: 'month', label: 'Takvim' }, { id: 'gaps', label: 'Tatil' }];
+const VIEWS = [{ id: 'month', label: 'Takvim' }, { id: 'gaps', label: 'Tatil' }];
 const WD = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
 // Saatler kaynakta Türkiye yerel saati; "sv" yereli YYYY-MM-DD HH:mm biçimini verir.
@@ -217,7 +217,8 @@ function Gaps({ days, keys, today, onPick }) {
   );
 }
 
-export default function Schedule({ period, setPeriod, view, setView, groups, setGroups }) {
+export default function Schedule({ period, setPeriod, view: saved, setView, groups, setGroups }) {
+  const view = saved === 'gaps' ? 'gaps' : 'month'; // eski kayıtlı 'list' takvime düşer
   const donem = period.slice(1);
   const { loading, error, events, updated } = useSchedule(donem);
   const letters = useMemo(() => [...new Set((events || []).flatMap(groupsOf))].sort(), [events]);
@@ -235,10 +236,6 @@ export default function Schedule({ period, setPeriod, view, setView, groups, set
   useEffect(() => { setDay(home); setMonth(home.slice(0, 7)); }, [home]);
 
   const pick = k => { setDay(k); setMonth(k.slice(0, 7)); };
-  const step = dir => {
-    const i = dir > 0 ? keys.findIndex(k => k > day) : keys.findLastIndex(k => k < day);
-    if (i >= 0) { pick(keys[i]); buzz(6); }
-  };
 
   return (
     <div>
@@ -271,25 +268,17 @@ export default function Schedule({ period, setPeriod, view, setView, groups, set
               </div>
             )}
             {view === 'gaps' && <Gaps days={days} keys={keys} today={today} onPick={k => { pick(k); setView('month'); }} />}
-            {view !== 'gaps' && <>
-            {view === 'month' && <Month month={month} setMonth={setMonth} day={day} setDay={pick} days={days} today={today} />}
+            {view === 'month' && <>
+            <Month month={month} setMonth={setMonth} day={day} setDay={pick} days={days} today={today} />
 
-            <div className="mb-4 flex items-center gap-3">
-              {view === 'list' && <Arrow dir={-1} onClick={() => step(-1)} label="Önceki dersli gün" />}
-              <div className="min-w-0 flex-1 text-center">
+            <div className="mb-4 text-center">
+              <div className="min-w-0">
                 <h2 className="text-[16px] font-semibold capitalize text-zinc-900 dark:text-white">{longDay(day)}</h2>
                 <p className="truncate text-[11.5px] text-zinc-500 dark:text-zinc-400">
                   {day === today ? 'Bugün · ' : ''}{days[day]?.find(e => e.k)?.k || ''}
                 </p>
               </div>
-              {view === 'list' && <Arrow dir={1} onClick={() => step(1)} label="Sonraki dersli gün" />}
             </div>
-            {view === 'list' && day !== home && (
-              <div className="-mt-2 mb-4 text-center">
-                <button type="button" onClick={() => pick(home)}
-                  className="text-[12px] font-semibold text-[#9C7924] dark:text-[#F3E5AB]">Bugüne dön</button>
-              </div>
-            )}
 
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={day} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
